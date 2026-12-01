@@ -59,7 +59,7 @@ const generateHandler = createToolHandler({
 
 const editHandler = createToolHandler({
   inputSchema: z.object({
-    imageUrl: z.string().url().startsWith('https://').meta({
+    imageUrl: z.string().url().startsWith('https://').meta({ format: 'uri' }).meta({
       title: 'Reference image URL',
       description: 'An accessible HTTPS image that you may edit.'
     } satisfies InputSchemaMetaType),
@@ -116,13 +116,13 @@ const batchHandler = createToolHandler({
 export default defineToolSet({
   manifest: {
     pluginId: 'acedataGptImage',
-    version: '0.2.5',
+    version: '0.2.6',
     name: { en: 'GPT Image by Ace Data Cloud', 'zh-CN': 'GPT Image 图像 · Ace Data Cloud' },
     description: {
       en: 'Generate and edit images using the published Ace Data Cloud image API models; retrieve a single task or existing task batch.',
       'zh-CN': '使用 Ace Data Cloud 图像 API 已公布的模型生成和编辑图像，支持单项或批量查询已有任务。'
     },
-    versionDescription: { en: 'Use product artwork for the plugin icon', 'zh-CN': '使用产品专属图标' },
+    versionDescription: { en: 'Update bundled Zod to 4.6.6', 'zh-CN': '升级包内 Zod 至 4.6.6' },
     author: 'Ace Data Cloud',
     repoUrl: 'https://github.com/AceDataCloud/GPTImageFastGPT',
     tutorialUrl: 'https://github.com/AceDataCloud/GPTImageFastGPT#quick-start',
