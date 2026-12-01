@@ -2,7 +2,7 @@
 
 这是 **Ace Data Cloud** 维护的独立 GPT Image 集成，使用你自己的 Ace 应用 API Token；不是 GPT Image 或 FastGPT 官方插件。
 
-[English guide](README.md) · [API 与价格](https://platform.acedata.cloud/models?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen&utm_content=gptimagefastgpt_readme_pricing)
+[English guide](README.md) · [API 与价格](https://platform.acedata.cloud/models)
 
 本插件把**生成图像**、**编辑图像**与单项／批量任务查询分开。生成只提交一次；后续只查询原任务 ID。异步返回任务 ID 或工作流显示成功，都不代表图片已生成。
 
@@ -35,7 +35,7 @@ node scripts/sync-model-catalog.mjs --check
    依据为 [FastGPT 当前团队安装文档](https://github.com/labring/FastGPT/blob/main/document/content/plugin/team-installation.mdx)，读取日期2026-10-19。具体Cloud工作区能否使用，需核当前版本、套餐/功能开关和现有角色；缺按钮不等于需要另注册账号，应先问现有管理员。团队/本地上传不代表官方市场公开收录。
 
    [官方维护者新反馈](https://github.com/labring/FastGPT/pull/8017#issuecomment-6257574098)要求第三方提供商先单独申请合作。GitHub包公开不代表该准入已批准。
-2. 登录 [Ace Data Cloud 应用管理](https://platform.acedata.cloud/console/applications?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen&utm_content=gptimagefastgpt_readme_api_key)，打开 **General Application**。确认已开通 OpenAI generation、余额足够，并查看当期价格。直接复制 API Key；如果要单独创建 FastGPT 密钥，点击 **Manage Keys → Create**。开启 Allowed APIs 时同时允许 /openai/images/generations 与 /openai/tasks。使用 **Edit GPT Image image** 时，还须允许 /openai/images/edits。
+2. 登录 [Ace Data Cloud 应用管理](https://platform.acedata.cloud/console/applications)，打开 **General Application**。确认已开通 OpenAI generation、余额足够，并查看当期价格。直接复制 API Key；如果要单独创建 FastGPT 密钥，点击 **Manage Keys → Create**。开启 Allowed APIs 时同时允许 /openai/images/generations 与 /openai/tasks。使用 **Edit GPT Image image** 时，还须允许 /openai/images/edits。
 
 ![Ace Data Cloud 的真实应用密钥界面，密钥已遮挡](assets/get-api-key-en.png)
 
@@ -94,7 +94,7 @@ pnpm exec fastgpt-plugin debug . --run --tool retrieveTask --input-file examples
 | 429 | 降低并发，等待额度恢复，不自动重试付费生成。 |
 | 超时 / 5xx / 任务失败 | 先查原任务与请求记录，再决定是否重新提交；给客服 taskId 或 traceId，不给密钥。 |
 
-插件仅向 api.acedata.cloud 发送所选输入及令牌。图片生成按 [当前服务价格](https://platform.acedata.cloud/models?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen&utm_content=gptimagefastgpt_readme_pricing) 计费。[源码与问题反馈](https://github.com/AceDataCloud/GPTImageFastGPT)。
+插件仅向 api.acedata.cloud 发送所选输入及令牌。图片生成按 [当前服务价格](https://platform.acedata.cloud/models) 计费。[源码与问题反馈](https://github.com/AceDataCloud/GPTImageFastGPT)。
 
 ## 截图范围
 

@@ -116,7 +116,7 @@ const batchHandler = createToolHandler({
 export default defineToolSet({
   manifest: {
     pluginId: 'acedataGptImage',
-    version: '0.2.4',
+    version: '0.2.5',
     name: { en: 'GPT Image by Ace Data Cloud', 'zh-CN': 'GPT Image 图像 · Ace Data Cloud' },
     description: {
       en: 'Generate and edit images using the published Ace Data Cloud image API models; retrieve a single task or existing task batch.',

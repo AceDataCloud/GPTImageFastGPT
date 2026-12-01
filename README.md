@@ -2,7 +2,7 @@
 
 This independent plugin is maintained by **Ace Data Cloud** and uses your Ace application API token. It integrates GPT Image; it is not an official GPT Image or FastGPT plugin.
 
-Generate one image and retrieve its result in a FastGPT workflow. [简体中文](README_zh_CN.md) · [Models and current pricing](https://platform.acedata.cloud/models?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen&utm_content=gptimagefastgpt_readme_pricing)
+Generate one image and retrieve its result in a FastGPT workflow. [简体中文](README_zh_CN.md) · [Models and current pricing](https://platform.acedata.cloud/models)
 
 Use **Generate GPT Image** or **Edit GPT Image image** to submit an operation once. **Retrieve GPT Image task** and **Retrieve GPT Image tasks** read existing task IDs. A returned task ID or a green workflow run does not mean the image is finished.
 
@@ -42,7 +42,7 @@ Third-party provider listing requires a separate cooperation application under t
 
 New account? Register and sign in first. Open **General Application** in Applications. This token belongs to Ace Data Cloud, not your FastGPT login.
 
-1. Sign in to [Ace Data Cloud → Applications](https://platform.acedata.cloud/console/applications?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen&utm_content=gptimagefastgpt_readme_api_key) and open **General Application**. Confirm **OpenAI generation** access, the current price, and sufficient balance.
+1. Sign in to [Ace Data Cloud → Applications](https://platform.acedata.cloud/console/applications) and open **General Application**. Confirm **OpenAI generation** access, the current price, and sufficient balance.
 2. Copy the existing API key using the icon marked **1** below. To create a separate FastGPT key, select **Manage Keys** marked **2**, then **Create**. Name it, set expiration or usage limits if useful, and copy the resulting key.
 3. If you enable **Allowed APIs**, include /openai/images/generations and /openai/tasks. To use **Edit GPT Image image**, also allow /openai/images/edits. A service-specific key must grant this service and task query.
 
@@ -128,7 +128,7 @@ A completed task returns status=succeeded, success=true, and one or more HTTPS i
 | 429 | Wait and reduce concurrency. Do not enable automatic paid retries. |
 | Timeout, 5xx, or failed task | Inspect the original task and request history before resubmitting. Give support the taskId or traceId, never your key. |
 
-The plugin sends your selected inputs and credential to api.acedata.cloud. Calls follow [current service pricing](https://platform.acedata.cloud/models?utm_source=opensource&utm_medium=referral&utm_campaign=evergreen&utm_content=gptimagefastgpt_readme_pricing). [Source and support](https://github.com/AceDataCloud/GPTImageFastGPT/issues).
+The plugin sends your selected inputs and credential to api.acedata.cloud. Calls follow [current service pricing](https://platform.acedata.cloud/models). [Source and support](https://github.com/AceDataCloud/GPTImageFastGPT/issues).
 
 ## Screenshot scope
 
