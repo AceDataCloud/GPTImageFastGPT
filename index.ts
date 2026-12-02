@@ -29,62 +29,69 @@ const outputSchema = z.object({
   mediaUrls: z.array(z.string()).meta({ title: 'Image URLs' } satisfies OutputSchemaMetaType)
 });
 
+const generateInput = z.object({
+  prompt: z.string().trim().min(1).max(32000).meta({
+    title: 'Prompt',
+    description: 'Describe one image to generate.',
+    isToolParam: true
+  } satisfies InputSchemaMetaType),
+  model: z.enum(GENERATION_MODELS).default('gpt-image-2').meta({
+    title: 'Model',
+    description: 'Check access and current price before switching models.'
+  } satisfies InputSchemaMetaType),
+  size: z.enum(['1024x1024', '1024x1536', '1536x1024']).default('1024x1024').meta({
+    title: 'Size'
+  } satisfies InputSchemaMetaType),
+  quality: z.enum(GENERATION_QUALITIES).optional().meta({
+    title: 'Quality',
+    description: 'Optional. Check the selected model\'s quality options and current pricing.'
+  } satisfies InputSchemaMetaType),
+  count: z.number().int().min(1).max(10).default(1).meta({
+    title: 'Image count',
+    description: 'Each output image may be billed. Keep 1 for the first run.'
+  } satisfies InputSchemaMetaType)
+});
+
 const generateHandler = createToolHandler({
-  inputSchema: z.object({
-    prompt: z.string().trim().min(1).max(32000).meta({
-      title: 'Prompt',
-      description: 'Describe one image to generate.',
-      isToolParam: true
-    } satisfies InputSchemaMetaType),
-    model: z.enum(GENERATION_MODELS).default('gpt-image-2').meta({
-      title: 'Model',
-      description: 'Check access and current price before switching models.'
-    } satisfies InputSchemaMetaType),
-    size: z.enum(['1024x1024', '1024x1536', '1536x1024']).default('1024x1024').meta({
-      title: 'Size'
-    } satisfies InputSchemaMetaType),
-    quality: z.enum(GENERATION_QUALITIES).optional().meta({
-      title: 'Quality',
-      description: 'Optional. Check the selected model\'s quality options and current pricing.'
-    } satisfies InputSchemaMetaType),
-    count: z.number().int().min(1).max(10).default(1).meta({
-      title: 'Image count',
-      description: 'Each output image may be billed. Keep 1 for the first run.'
-    } satisfies InputSchemaMetaType)
-  }),
+  inputSchema: generateInput,
   outputSchema,
   secretSchema,
-  handler: async (input, ctx) => generateImage(input, ctx.secrets?.apiKey ?? '')
+  // FastGPT can invoke handlers without first applying schema defaults or validation.
+  handler: async (input, ctx) => generateImage(generateInput.parse(input), ctx.secrets?.apiKey ?? '')
+});
+
+const editInput = z.object({
+  imageUrl: z.string().url().startsWith('https://').meta({ format: 'uri' }).meta({
+    title: 'Reference image URL',
+    description: 'An accessible HTTPS image that you may edit.'
+  } satisfies InputSchemaMetaType),
+  prompt: z.string().trim().min(1).max(32000).meta({ title: 'Edit prompt', isToolParam: true } satisfies InputSchemaMetaType),
+  model: z.enum(EDIT_MODELS).default('gpt-image-2').meta({ title: 'Model' } satisfies InputSchemaMetaType),
+  size: z.enum(['1024x1024', '1024x1536', '1536x1024']).default('1024x1024').meta({ title: 'Size' } satisfies InputSchemaMetaType),
+  quality: z.enum(EDIT_QUALITIES).optional().meta({ title: 'Quality' } satisfies InputSchemaMetaType),
+  count: z.number().int().min(1).max(10).default(1).meta({ title: 'Image count' } satisfies InputSchemaMetaType)
 });
 
 const editHandler = createToolHandler({
-  inputSchema: z.object({
-    imageUrl: z.string().url().startsWith('https://').meta({ format: 'uri' }).meta({
-      title: 'Reference image URL',
-      description: 'An accessible HTTPS image that you may edit.'
-    } satisfies InputSchemaMetaType),
-    prompt: z.string().trim().min(1).max(32000).meta({ title: 'Edit prompt', isToolParam: true } satisfies InputSchemaMetaType),
-    model: z.enum(EDIT_MODELS).default('gpt-image-2').meta({ title: 'Model' } satisfies InputSchemaMetaType),
-    size: z.enum(['1024x1024', '1024x1536', '1536x1024']).default('1024x1024').meta({ title: 'Size' } satisfies InputSchemaMetaType),
-    quality: z.enum(EDIT_QUALITIES).optional().meta({ title: 'Quality' } satisfies InputSchemaMetaType),
-    count: z.number().int().min(1).max(10).default(1).meta({ title: 'Image count' } satisfies InputSchemaMetaType)
-  }),
+  inputSchema: editInput,
   outputSchema,
   secretSchema,
-  handler: async (input, ctx) => editImage(input, ctx.secrets?.apiKey ?? '')
+  handler: async (input, ctx) => editImage(editInput.parse(input), ctx.secrets?.apiKey ?? '')
+});
+
+const retrieveInput = z.object({
+  taskId: z.string().trim().min(1).meta({
+    title: 'Task ID',
+    description: 'Bind this to Generate image → Task ID. Querying the same ID does not generate again.',
+    isToolParam: true
+  } satisfies InputSchemaMetaType)
 });
 
 const retrieveHandler = createToolHandler({
-  inputSchema: z.object({
-    taskId: z.string().trim().min(1).meta({
-      title: 'Task ID',
-      description: 'Bind this to Generate image → Task ID. Querying the same ID does not generate again.',
-      isToolParam: true
-    } satisfies InputSchemaMetaType)
-  }),
+  inputSchema: retrieveInput,
   outputSchema,
   secretSchema,
-  handler: async (input, ctx) => retrieveTask(input.taskId, ctx.secrets?.apiKey ?? '')
+  handler: async (input, ctx) => retrieveTask(retrieveInput.parse(input).taskId, ctx.secrets?.apiKey ?? '')
 });
 
 const batchOutputSchema = z.object({
@@ -101,28 +108,30 @@ const batchOutputSchema = z.object({
   })).meta({ title: 'Tasks' } satisfies OutputSchemaMetaType)
 });
 
+const batchInput = z.object({
+  taskIds: z.array(z.string().trim().min(1)).min(1).max(20).meta({
+    title: 'Task IDs',
+    description: 'Existing task IDs only. Batch retrieval never submits a new generation.'
+  } satisfies InputSchemaMetaType)
+});
+
 const batchHandler = createToolHandler({
-  inputSchema: z.object({
-    taskIds: z.array(z.string().trim().min(1)).min(1).max(20).meta({
-      title: 'Task IDs',
-      description: 'Existing task IDs only. Batch retrieval never submits a new generation.'
-    } satisfies InputSchemaMetaType)
-  }),
+  inputSchema: batchInput,
   outputSchema: batchOutputSchema,
   secretSchema,
-  handler: async (input, ctx) => retrieveTasks(input.taskIds, ctx.secrets?.apiKey ?? '')
+  handler: async (input, ctx) => retrieveTasks(batchInput.parse(input).taskIds, ctx.secrets?.apiKey ?? '')
 });
 
 export default defineToolSet({
   manifest: {
     pluginId: 'acedataGptImage',
-    version: '0.2.6',
+    version: '0.2.7',
     name: { en: 'GPT Image by Ace Data Cloud', 'zh-CN': 'GPT Image 图像 · Ace Data Cloud' },
     description: {
       en: 'Generate and edit images using the published Ace Data Cloud image API models; retrieve a single task or existing task batch.',
       'zh-CN': '使用 Ace Data Cloud 图像 API 已公布的模型生成和编辑图像，支持单项或批量查询已有任务。'
     },
-    versionDescription: { en: 'Update bundled Zod to 4.6.6', 'zh-CN': '升级包内 Zod 至 4.6.6' },
+    versionDescription: { en: 'Honor image defaults in the FastGPT host', 'zh-CN': '兼容 FastGPT 宿主的图像默认值' },
     author: 'Ace Data Cloud',
     repoUrl: 'https://github.com/AceDataCloud/GPTImageFastGPT',
     tutorialUrl: 'https://github.com/AceDataCloud/GPTImageFastGPT#quick-start',

@@ -28,15 +28,15 @@ The daily `Refresh image model catalog` workflow checks public metadata at 00:35
 
 ### 1. Install the plugin
 
-[Official FastGPT plugin Marketplace](https://cloud.fastgpt.io/config/tool/marketplace) · [Current listing review](https://github.com/labring/fastgpt-community-plugins/pull/71). This candidate is not listed yet; the review link is not an install button.
+[FastGPT plugin Marketplace](https://cloud.fastgpt.io/config/tool/marketplace) · [Community listing review](https://github.com/labring/fastgpt-community-plugins/pull/71). The review link is not an install button.
 
-Use FastGPT 4.15 or later. This service is not listed in the official Marketplace yet. When approved, search for **GPT Image by Ace Data Cloud** and verify the author is **Ace Data Cloud**.
+Use FastGPT 4.15 or later. Search the Marketplace for **GPT Image by Ace Data Cloud** and verify the author is **Ace Data Cloud**. Use version 0.2.7 or later so the host applies the documented image defaults. If the Marketplace still supplies an older version, an eligible administrator can install the published package below.
 
 For a current administrator installation, download the [published .pkg and checksum](https://github.com/AceDataCloud/GPTImageFastGPT/releases/latest). A system administrator can upload it through plugin management. A **team administrator or owner** can also upload/confirm a .pkg in **Tools → Add plugin → Upload plugin** if the system administrator has enabled **team plugin uploads**. That switch also controls team Marketplace installation; an ordinary team member cannot install plugins. Team and system installations use separate credentials.
 
 This is the [current official team-installation mechanism](https://github.com/labring/FastGPT/blob/main/document/content/plugin/team-installation.mdx), read on 2026-10-19. Availability on a particular Cloud workspace depends on its plan, current version, enabled features and your role; do not create another account merely because an upload control is missing. Ask that workspace's administrator which existing role/setting applies. A local/team upload is private to that installation/team and does not establish public Marketplace listing.
 
-Third-party provider listing requires a separate cooperation application under the [maintainer's current guidance](https://github.com/labring/FastGPT/pull/8017#issuecomment-6257574098). Published GitHub packages are not an endorsement or official market admission.
+The community tool listing is separate from a native third-party provider listing, which requires a separate cooperation application under the [maintainer's guidance](https://github.com/labring/FastGPT/pull/8017#issuecomment-6257574098). A GitHub package is not an endorsement by FastGPT.
 
 ### 2. Get an application API key
 
@@ -132,4 +132,4 @@ The plugin sends your selected inputs and credential to api.acedata.cloud. Calls
 
 ## Screenshot scope
 
-FastGPT screenshots below/above are real self-hosted FastGPT 4.15.8 test captures from 2026-10-09. They show the earlier display names and plugin 0.1.0. Current 0.2.3 model choices and service-first names and Marketplace installation are not established by those historical images.
+FastGPT screenshots below/above are real self-hosted FastGPT 4.15.8 test captures from 2026-10-09. They show the earlier display names and plugin 0.1.0; they do not establish current Marketplace installation or live calls.
