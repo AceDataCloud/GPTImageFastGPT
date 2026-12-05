@@ -113,6 +113,28 @@ test('a finished task without an image is failed, never a successful delivery', 
   expect(task).toMatchObject({ taskId: 'task-1', status: 'failed', success: false, mediaUrls: [], errorCode: 'missing_image' });
 });
 
+test('a finished Base64-only task returns its image without an invented URL', async () => {
+  const image = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZyuoAAAAASUVORK5CYII=';
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({
+    id: 'task-1', finished_at: 123, response: { task_id: 'task-1', success: true, data: [{ b64_json: image }] }
+  })));
+  expect(await retrieveTask('task-1', 'test-key')).toEqual({
+    taskId: 'task-1', traceId: '', status: 'succeeded', success: true, mediaUrls: [], base64Images: [image]
+  });
+});
+
+test('Base64 previews stay hidden until the original task is finished', () => {
+  const task = normalizeTask({
+    id: 'task-1', created_at: 100, response: { task_id: 'task-1', success: true, data: [{ b64_json: 'aW1hZ2U=' }] }
+  }, 'task-1');
+  expect(task).toEqual({ taskId: 'task-1', traceId: '', status: 'pending', success: false, mediaUrls: [] });
+});
+
+test('an empty Base64 field is not an image result', () => {
+  const task = normalizeTask({ id: 'task-1', finished_at: 123, response: { success: true, data: [{ b64_json: '  ' }] } }, 'task-1');
+  expect(task).toMatchObject({ status: 'failed', success: false, errorCode: 'missing_image' });
+});
+
 test('task lookup rejects missing, unrelated and internally inconsistent identities', async () => {
   for (const body of [
     {},

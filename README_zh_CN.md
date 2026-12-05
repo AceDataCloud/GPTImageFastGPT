@@ -30,7 +30,7 @@ node scripts/sync-model-catalog.mjs --check
 
 新用户先注册并登录 Ace，然后在 Applications 打开**通用应用**。这里创建的是 Ace API Token，不是 FastGPT 登录凭据。
 
-1. 使用 FastGPT 4.15 或更新版本，在插件市场按服务名搜索并核对作者 **Ace Data Cloud**。请使用 0.2.8 或更新版本，以核验任务身份和图片终态。如果市场仍提供旧版，有权限的管理员可使用 [GitHub 正式版本](https://github.com/AceDataCloud/GPTImageFastGPT/releases/latest)中的安装包与校验文件。系统管理员可在插件管理上传；**团队管理员或所有者**在系统已开启“团队上传插件”时，也可从 **工具 → 添加插件 → 上传插件** 上传 .pkg，并在解析后确认安装。该开关也控制团队 Marketplace 安装，普通成员不能安装。团队与系统插件密钥独立。
+1. 使用 FastGPT 4.15 或更新版本，在插件市场按服务名搜索并核对作者 **Ace Data Cloud**。请使用 0.2.9 或更新版本，以核验任务身份、图片终态并支持 Base64 图片。如果市场仍提供旧版，有权限的管理员可使用 [GitHub 正式版本](https://github.com/AceDataCloud/GPTImageFastGPT/releases/latest)中的安装包与校验文件。系统管理员可在插件管理上传；**团队管理员或所有者**在系统已开启“团队上传插件”时，也可从 **工具 → 添加插件 → 上传插件** 上传 .pkg，并在解析后确认安装。该开关也控制团队 Marketplace 安装，普通成员不能安装。团队与系统插件密钥独立。
 
    依据为 [FastGPT 当前团队安装文档](https://github.com/labring/FastGPT/blob/main/document/content/plugin/team-installation.mdx)，读取日期2026-10-19。具体Cloud工作区能否使用，需核当前版本、套餐/功能开关和现有角色；缺按钮不等于需要另注册账号，应先问现有管理员。团队/本地上传不代表官方市场公开收录。
 
@@ -66,6 +66,8 @@ node scripts/sync-model-catalog.mjs --check
 
 如果有请求的任务未返回，批量结果会保持待完成；返回无关、重复或无法识别的任务时会拒绝该结果。任务已结束但没有图片时显示失败和 `errorCode: missing_image`。请核对原任务 ID 和 trace，不要为查询重新提交生成。
 
+其他入口以 `response_format: b64_json` 创建的已有任务，图片会返回在 `base64Images` 中；此时即使任务成功，`mediaUrls` 也可能为空。批量查询请读取每个结果项的 `base64Images`。插件自身的生成和编辑仍请求 URL。
+
 ## 本地可复制的无密钥示例
 
 examples/generate.json 不含密钥。把真实密钥写在本地的 .secrets.local.json，内容为 {"apiKey":"YOUR_OWN_KEY"}，然后运行：
@@ -90,7 +92,8 @@ pnpm exec fastgpt-plugin debug . --run --tool retrieveTask --input-file examples
 |---|---|
 | 401 / 403 | 检查令牌完整性、有效期、服务权限、Allowed APIs 和余额。 |
 | 400 | 使用示例模型、尺寸、质量和单张图片；核对实际报错参数。 |
-| pending / 无图片 | 只查询相同 taskId，稍后再看。 |
+| pending | 只查询相同 taskId，稍后再看。 |
+| succeeded 但 mediaUrls 为空 | 如果原任务使用 Base64 格式，查看 `base64Images`。 |
 | 429 | 降低并发，等待额度恢复，不自动重试付费生成。 |
 | 超时 / 5xx / 任务失败 | 先查原任务与请求记录，再决定是否重新提交；给客服 taskId 或 traceId，不给密钥。 |
 
