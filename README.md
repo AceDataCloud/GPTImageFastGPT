@@ -30,7 +30,7 @@ The daily `Refresh image model catalog` workflow checks public metadata at 00:35
 
 [FastGPT plugin Marketplace](https://cloud.fastgpt.io/config/tool/marketplace) · [Community listing review](https://github.com/labring/fastgpt-community-plugins/pull/71). The review link is not an install button.
 
-Use FastGPT 4.15 or later. Search the Marketplace for **GPT Image by Ace Data Cloud** and verify the author is **Ace Data Cloud**. Use version 0.2.8 or later for task identity and final-image checks. If the Marketplace still supplies an older version, an eligible administrator can install the published package below.
+Use FastGPT 4.15 or later. Search the Marketplace for **GPT Image by Ace Data Cloud** and verify the author is **Ace Data Cloud**. Use version 0.2.9 or later for task identity, final-image and Base64 checks. If the Marketplace still supplies an older version, an eligible administrator can install the published package below.
 
 For a current administrator installation, download the [published .pkg and checksum](https://github.com/AceDataCloud/GPTImageFastGPT/releases/latest). A system administrator can upload it through plugin management. A **team administrator or owner** can also upload/confirm a .pkg in **Tools → Add plugin → Upload plugin** if the system administrator has enabled **team plugin uploads**. That switch also controls team Marketplace installation; an ordinary team member cannot install plugins. Team and system installations use separate credentials.
 
@@ -94,6 +94,8 @@ For several existing tasks, **Retrieve GPT Image tasks** accepts 1–20 Task IDs
 
 A batch stays pending if a requested task is missing. An unrelated, duplicate or unidentified returned task is rejected rather than shown as the requested result. A finished task without an image is marked failed with `errorCode: missing_image`. Verify the original task ID and trace before taking further action; do not submit generation again just to poll.
 
+Existing tasks created with `response_format: b64_json` return their images in `base64Images`; `mediaUrls` may be empty even when the task succeeded. For batch queries, read `base64Images` on each item. This plugin's own generation and edit tools continue to request URLs.
+
 ### 4. Copyable local example without a key in the repository
 
 The [sample input](examples/generate.json) contains no credentials. Create a local .secrets.local.json containing {"apiKey":"YOUR_OWN_KEY"} and run:
@@ -116,7 +118,7 @@ Both local files are ignored by Git. Never publish them or a screenshot of your 
 
 ## Expected result
 
-A completed task returns status=succeeded, success=true, and one or more HTTPS image URLs in mediaUrls. The taskId lets you check the same request without another generation. Generated media links may expire; save a permitted copy when needed.
+A completed task returns status=succeeded, success=true, and images in `mediaUrls` or `base64Images`. The taskId lets you check the same request without another generation. Generated media links may expire; save a permitted copy when needed.
 
 ## Troubleshooting
 
@@ -124,7 +126,8 @@ A completed task returns status=succeeded, success=true, and one or more HTTPS i
 |---|---|
 | 401 / 403 | Check the complete key, expiration, OpenAI generation access, Allowed APIs, and balance. |
 | 400 | Use the exact example model, size, quality, and one image. Check the invalid parameter. |
-| pending or empty mediaUrls | Query the same taskId later. Never regenerate just to poll. |
+| pending | Query the same taskId later. Never regenerate just to poll. |
+| succeeded with empty mediaUrls | Check `base64Images` for an existing Base64-format task. |
 | 429 | Wait and reduce concurrency. Do not enable automatic paid retries. |
 | Timeout, 5xx, or failed task | Inspect the original task and request history before resubmitting. Give support the taskId or traceId, never your key. |
 

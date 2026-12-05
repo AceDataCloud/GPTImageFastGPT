@@ -4,6 +4,7 @@ export type TaskResult = {
   status: 'pending' | 'succeeded' | 'failed';
   success: boolean;
   mediaUrls: string[];
+  base64Images?: string[];
   errorCode?: 'missing_image';
 };
 
@@ -80,6 +81,27 @@ function imageUrls(value: unknown): string[] {
   return [...urls];
 }
 
+function imageBase64(value: unknown): string[] {
+  const images = new Set<string>();
+  function visit(node: unknown): void {
+    if (Array.isArray(node)) {
+      node.forEach(visit);
+      return;
+    }
+    const item = object(node);
+    if (!item) return;
+    for (const [key, child] of Object.entries(item)) {
+      if (key === 'b64_json' && typeof child === 'string' && child.trim()) {
+        images.add(child);
+      } else if (['data', 'result', 'response', 'output', 'images'].includes(key)) {
+        visit(child);
+      }
+    }
+  }
+  visit(value);
+  return [...images];
+}
+
 export function normalizeTask(body: unknown, fallbackTaskId = ''): TaskResult {
   const data = object(body);
   if (!data) throw new Error('Ace Data Cloud returned an invalid task response.');
@@ -108,16 +130,19 @@ export function normalizeTask(body: unknown, fallbackTaskId = ''): TaskResult {
     .filter((value): value is string => typeof value === 'string')
     .map((value) => value.toLowerCase());
   const urls = [...new Set([...imageUrls(data), ...imageUrls(response)])];
+  const base64 = [...new Set([...imageBase64(data), ...imageBase64(response)])];
+  const hasImage = urls.length > 0 || base64.length > 0;
   const isTaskRecord = 'response' in data || 'finished_at' in data || 'created_at' in data;
   const finished = hasFinishedAt(data.finished_at);
   const unfinished = isTaskRecord && !finished;
   const hasFailure = states.some((state) => failed.has(state)) || data.success === false || response?.success === false || Boolean(data.error) || Boolean(response?.error);
   const isPending = unfinished || states.some((state) => pending.has(state));
-  const hasTerminalSuccess = isTaskRecord ? finished : states.some((state) => succeeded.has(state)) || (data.success === true && urls.length > 0);
+  const hasTerminalSuccess = isTaskRecord ? finished : states.some((state) => succeeded.has(state)) || (data.success === true && hasImage);
   const outerPending = (typeof data.status === 'string' && pending.has(data.status.toLowerCase())) || (typeof data.state === 'string' && pending.has(data.state.toLowerCase()));
-  const missingImage = !outerPending && !hasFailure && !isPending && hasTerminalSuccess && urls.length === 0;
-  const status: TaskResult['status'] = outerPending ? 'pending' : hasFailure ? 'failed' : isPending ? 'pending' : missingImage ? 'failed' : hasTerminalSuccess && urls.length > 0 ? 'succeeded' : 'pending';
+  const missingImage = !outerPending && !hasFailure && !isPending && hasTerminalSuccess && !hasImage;
+  const status: TaskResult['status'] = outerPending ? 'pending' : hasFailure ? 'failed' : isPending ? 'pending' : missingImage ? 'failed' : hasTerminalSuccess && hasImage ? 'succeeded' : 'pending';
   return { taskId, traceId, status, success: status === 'succeeded', mediaUrls: status === 'succeeded' ? urls : [],
+    ...(status === 'succeeded' && base64.length > 0 ? { base64Images: base64 } : {}),
     ...(missingImage ? { errorCode: 'missing_image' as const } : {}) };
 }
 

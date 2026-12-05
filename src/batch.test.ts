@@ -65,4 +65,13 @@ describe('batch task identity and completeness', () => {
     expect(result.items[0]).toMatchObject({ taskId: 'first', status: 'succeeded', mediaUrls: ['https://example.com/first.png'] });
     expect(result.items[1]).toMatchObject({ taskId: 'second', status: 'failed', success: false, mediaUrls: [], errorCode: 'missing_image' });
   });
+
+  it('preserves a completed Base64 image alongside a URL result', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ items: [
+      completed('first'), { id: 'second', finished_at: 1, response: { task_id: 'second', success: true, data: [{ b64_json: 'aW1hZ2U=' }] } }
+    ] })));
+    const result = await retrieveTasks(['first', 'second'], 'test-key');
+    expect(result).toMatchObject({ status: 'succeeded', success: true, mediaUrls: ['https://example.com/first.png'] });
+    expect(result.items[1]).toMatchObject({ taskId: 'second', status: 'succeeded', mediaUrls: [], base64Images: ['aW1hZ2U='] });
+  });
 });
