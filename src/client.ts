@@ -4,6 +4,7 @@ export type TaskResult = {
   status: 'pending' | 'succeeded' | 'failed';
   success: boolean;
   mediaUrls: string[];
+  errorCode?: 'missing_image';
 };
 
 type JsonObject = Record<string, unknown>;
@@ -41,6 +42,20 @@ function string(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
+function sameTaskId(a: string, b: string): boolean {
+  const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+  return uuid.test(a) && uuid.test(b) ? a.toLowerCase() === b.toLowerCase() : a === b;
+}
+
+function hasFinishedAt(value: unknown): boolean {
+  if (typeof value === 'number') return Number.isFinite(value) && value > 0;
+  if (typeof value !== 'string' || !value.trim()) return false;
+  const numeric = Number(value);
+  if (Number.isFinite(numeric)) return numeric > 0;
+  const date = Date.parse(value);
+  return Number.isFinite(date) && date > 0;
+}
+
 function imageUrls(value: unknown): string[] {
   const urls = new Set<string>();
   function visit(node: unknown): void {
@@ -74,19 +89,36 @@ export function normalizeTask(body: unknown, fallbackTaskId = ''): TaskResult {
       ? (() => { try { return JSON.parse(data.response as string); } catch { return null; } })()
       : data.response
   );
-  const taskId = string(data.task_id) || string(data.id) || string(task?.id) || string(response?.task_id) || fallbackTaskId;
+  const ids = [data.task_id, data.id, task?.id, response?.task_id].map(string).filter(Boolean);
+  if (fallbackTaskId && ids.length === 0) {
+    throw new Error('Task not found or missing its original task ID.');
+  }
+  const expectedId = fallbackTaskId || ids[0] || '';
+  if (expectedId && ids.some((id) => !sameTaskId(id, expectedId))) {
+    throw new Error('The response did not match the requested original task.');
+  }
+  const traces = [data.trace_id, task?.trace_id, response?.trace_id].map(string).filter(Boolean);
+  const firstTrace = traces[0] ?? '';
+  if (traces.length > 1 && traces.some((trace) => !sameTaskId(trace, firstTrace))) {
+    throw new Error('The response did not match the original task trace.');
+  }
+  const taskId = fallbackTaskId || ids[0] || '';
   const traceId = string(data.trace_id) || string(task?.trace_id) || string(response?.trace_id);
   const states = [data.status, data.state, task?.status, task?.state, response?.status, response?.state]
     .filter((value): value is string => typeof value === 'string')
     .map((value) => value.toLowerCase());
   const urls = [...new Set([...imageUrls(data), ...imageUrls(response)])];
-  const unfinished = 'finished_at' in data && data.finished_at == null;
+  const isTaskRecord = 'response' in data || 'finished_at' in data || 'created_at' in data;
+  const finished = hasFinishedAt(data.finished_at);
+  const unfinished = isTaskRecord && !finished;
   const hasFailure = states.some((state) => failed.has(state)) || data.success === false || response?.success === false || Boolean(data.error) || Boolean(response?.error);
   const isPending = unfinished || states.some((state) => pending.has(state));
-  const hasSuccess = states.some((state) => succeeded.has(state)) || response?.success === true || urls.length > 0;
+  const hasTerminalSuccess = isTaskRecord ? finished : states.some((state) => succeeded.has(state)) || (data.success === true && urls.length > 0);
   const outerPending = (typeof data.status === 'string' && pending.has(data.status.toLowerCase())) || (typeof data.state === 'string' && pending.has(data.state.toLowerCase()));
-  const status: TaskResult['status'] = outerPending ? 'pending' : hasFailure ? 'failed' : isPending ? 'pending' : hasSuccess ? 'succeeded' : 'pending';
-  return { taskId, traceId, status, success: status === 'succeeded', mediaUrls: status === 'succeeded' ? urls : [] };
+  const missingImage = !outerPending && !hasFailure && !isPending && hasTerminalSuccess && urls.length === 0;
+  const status: TaskResult['status'] = outerPending ? 'pending' : hasFailure ? 'failed' : isPending ? 'pending' : missingImage ? 'failed' : hasTerminalSuccess && urls.length > 0 ? 'succeeded' : 'pending';
+  return { taskId, traceId, status, success: status === 'succeeded', mediaUrls: status === 'succeeded' ? urls : [],
+    ...(missingImage ? { errorCode: 'missing_image' as const } : {}) };
 }
 
 async function request(path: string, apiKey: string, payload: JsonObject): Promise<unknown> {
@@ -151,8 +183,12 @@ export async function retrieveTask(taskId: string, apiKey: string): Promise<Task
 }
 
 export async function retrieveTasks(taskIds: string[], apiKey: string): Promise<{ status: 'pending' | 'succeeded' | 'failed'; success: boolean; taskIds: string[]; mediaUrls: string[]; items: TaskResult[] }> {
-  if (taskIds.length === 0 || taskIds.length > 20 || taskIds.some((taskId) => !taskId.trim())) {
+  taskIds = taskIds.map((taskId) => taskId.trim());
+  if (taskIds.length === 0 || taskIds.length > 20 || taskIds.some((taskId) => !taskId)) {
     throw new Error('Provide 1 to 20 existing task IDs.');
+  }
+  if (taskIds.some((id, index) => taskIds.slice(0, index).some((other) => sameTaskId(id, other)))) {
+    throw new Error('Task IDs must be unique.');
   }
   const body = await request('/openai/tasks', apiKey, { action: 'retrieve_batch', ids: taskIds });
   const envelope = object(body);
@@ -161,12 +197,18 @@ export async function retrieveTasks(taskIds: string[], apiKey: string): Promise<
     : Array.isArray(envelope?.items) ? envelope.items
     : Array.isArray(envelope?.tasks) ? envelope.tasks
     : Array.isArray(envelope?.data) ? envelope.data
-    : [];
+    : null;
+  if (!rawItems) throw new Error('The task batch response did not contain a task list.');
   // Batch APIs omit missing tasks; response position does not identify a task.
   const items = rawItems.map((item) => normalizeTask(item));
-  const returnedIds = new Set(items.map((item) => item.taskId));
-  const hasAllTasks = taskIds.every((taskId) => returnedIds.has(taskId))
-    && items.every((item) => taskIds.includes(item.taskId));
+  const returnedIds: string[] = [];
+  for (const item of items) {
+    if (!item.taskId || !taskIds.some((id) => sameTaskId(id, item.taskId)) || returnedIds.some((id) => sameTaskId(id, item.taskId))) {
+      throw new Error('The batch response did not match the requested original tasks.');
+    }
+    returnedIds.push(item.taskId);
+  }
+  const hasAllTasks = taskIds.every((taskId) => returnedIds.some((id) => sameTaskId(taskId, id)));
   const status = !hasAllTasks || items.length === 0 || items.some((item) => item.status === 'pending')
     ? 'pending'
     : items.some((item) => item.status === 'failed') ? 'failed' : 'succeeded';

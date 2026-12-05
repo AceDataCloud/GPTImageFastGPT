@@ -100,6 +100,31 @@ test('completed task extracts media from a JSON-string response', () => {
   expect(task.mediaUrls).toEqual(['https://cdn.example/final.png']);
 });
 
+test.each([undefined, null, 0])('a task record without a valid finished timestamp keeps previews pending', (finishedAt) => {
+  const task = normalizeTask({
+    id: 'task-1', finished_at: finishedAt,
+    response: { task_id: 'task-1', success: true, data: [{ url: 'https://cdn.example/preview.png' }] }
+  }, 'task-1');
+  expect(task).toMatchObject({ taskId: 'task-1', status: 'pending', success: false, mediaUrls: [] });
+});
+
+test('a finished task without an image is failed, never a successful delivery', () => {
+  const task = normalizeTask({ id: 'task-1', finished_at: 123, response: { task_id: 'task-1', success: true, data: [] } }, 'task-1');
+  expect(task).toMatchObject({ taskId: 'task-1', status: 'failed', success: false, mediaUrls: [], errorCode: 'missing_image' });
+});
+
+test('task lookup rejects missing, unrelated and internally inconsistent identities', async () => {
+  for (const body of [
+    {},
+    { id: 'other', finished_at: 123, response: { task_id: 'other', success: true, data: [{ url: 'https://cdn.example/other.png' }] } },
+    { id: 'task-1', finished_at: 123, response: { task_id: 'other', success: true, data: [{ url: 'https://cdn.example/other.png' }] } },
+    { id: 'task-1', trace_id: 'one', finished_at: 123, response: { task_id: 'task-1', trace_id: 'other', success: true, data: [{ url: 'https://cdn.example/other.png' }] } }
+  ]) {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(body)));
+    await expect(retrieveTask('task-1', 'test-key')).rejects.toThrow(/not found|original task/);
+  }
+});
+
 test('image count is passed through without multiplying retries', async () => {
   const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ task_id: 'task-2', status: 'pending' }), { status: 200 }));
   vi.stubGlobal('fetch', fetch);
