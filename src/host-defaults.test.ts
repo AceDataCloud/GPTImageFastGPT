@@ -73,7 +73,8 @@ test.each([
 });
 
 test('host trims an existing task ID before retrieval', async () => {
-  const fetch = mockAcceptedTask();
+  const fetch = vi.fn().mockResolvedValue(Response.json({ id: 'task-1', finished_at: null }));
+  vi.stubGlobal('fetch', fetch);
   await plugin.getToolHandler('retrieveTask')!.handler({ taskId: '  task-1  ' } as never, context);
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ action: 'retrieve', id: 'task-1' });

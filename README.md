@@ -30,7 +30,7 @@ The daily `Refresh image model catalog` workflow checks public metadata at 00:35
 
 [FastGPT plugin Marketplace](https://cloud.fastgpt.io/config/tool/marketplace) · [Community listing review](https://github.com/labring/fastgpt-community-plugins/pull/71). The review link is not an install button.
 
-Use FastGPT 4.15 or later. Search the Marketplace for **GPT Image by Ace Data Cloud** and verify the author is **Ace Data Cloud**. Use version 0.2.7 or later so the host applies the documented image defaults. If the Marketplace still supplies an older version, an eligible administrator can install the published package below.
+Use FastGPT 4.15 or later. Search the Marketplace for **GPT Image by Ace Data Cloud** and verify the author is **Ace Data Cloud**. Use version 0.2.8 or later for task identity and final-image checks. If the Marketplace still supplies an older version, an eligible administrator can install the published package below.
 
 For a current administrator installation, download the [published .pkg and checksum](https://github.com/AceDataCloud/GPTImageFastGPT/releases/latest). A system administrator can upload it through plugin management. A **team administrator or owner** can also upload/confirm a .pkg in **Tools → Add plugin → Upload plugin** if the system administrator has enabled **team plugin uploads**. That switch also controls team Marketplace installation; an ordinary team member cannot install plugins. Team and system installations use separate credentials.
 
@@ -92,7 +92,7 @@ For edits, **Edit GPT Image image** accepts one authorized HTTPS reference image
 
 For several existing tasks, **Retrieve GPT Image tasks** accepts 1–20 Task IDs and queries them in one read-only call. Check each item’s status; a batch is complete only when all items succeed. This does not submit new generation.
 
-A batch stays pending if a requested task is missing or a returned task ID cannot be matched. Verify the existing IDs; do not submit generation again.
+A batch stays pending if a requested task is missing. An unrelated, duplicate or unidentified returned task is rejected rather than shown as the requested result. A finished task without an image is marked failed with `errorCode: missing_image`. Verify the original task ID and trace before taking further action; do not submit generation again just to poll.
 
 ### 4. Copyable local example without a key in the repository
 

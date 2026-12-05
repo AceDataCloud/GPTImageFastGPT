@@ -28,18 +28,13 @@ describe('batch task identity and completeness', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({
       items: [completed('first'), completed('other')]
     })));
-    const result = await retrieveTasks(['first', 'second'], 'test-key');
-    expect(result.status).toBe('pending');
-    expect(result.success).toBe(false);
+    await expect(retrieveTasks(['first', 'second'], 'test-key')).rejects.toThrow(/requested original tasks/);
   });
 
   it('does not invent an ID for an unidentified response item', async () => {
     const { id: _id, ...unidentified } = completed('first');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ items: [unidentified] })));
-    const result = await retrieveTasks(['first'], 'test-key');
-    expect(result.status).toBe('pending');
-    expect(result.success).toBe(false);
-    expect(result.items[0].taskId).toBe('');
+    await expect(retrieveTasks(['first'], 'test-key')).rejects.toThrow(/requested original tasks/);
   });
 
   it('accepts complete successful items in a different order', async () => {
@@ -50,5 +45,24 @@ describe('batch task identity and completeness', () => {
     expect(result.status).toBe('succeeded');
     expect(result.success).toBe(true);
     expect(result.items.map(item => item.taskId)).toEqual(['second', 'first']);
+  });
+
+  it('rejects duplicate requested or returned task IDs without exposing unrelated media', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(retrieveTasks(['first', 'first'], 'test-key')).rejects.toThrow(/unique/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    fetchMock.mockResolvedValue(Response.json({ items: [completed('first'), completed('first')] }));
+    await expect(retrieveTasks(['first'], 'test-key')).rejects.toThrow(/requested original tasks/);
+  });
+
+  it('keeps a successful item while treating a completed task with no image as failed', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ items: [
+      completed('first'), { id: 'second', finished_at: 1, response: { task_id: 'second', success: true, data: [] } }
+    ] })));
+    const result = await retrieveTasks(['first', 'second'], 'test-key');
+    expect(result.status).toBe('failed');
+    expect(result.items[0]).toMatchObject({ taskId: 'first', status: 'succeeded', mediaUrls: ['https://example.com/first.png'] });
+    expect(result.items[1]).toMatchObject({ taskId: 'second', status: 'failed', success: false, mediaUrls: [], errorCode: 'missing_image' });
   });
 });

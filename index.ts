@@ -26,7 +26,8 @@ const outputSchema = z.object({
     title: 'Task status'
   } satisfies OutputSchemaMetaType),
   success: z.boolean().meta({ title: 'Succeeded' } satisfies OutputSchemaMetaType),
-  mediaUrls: z.array(z.string()).meta({ title: 'Image URLs' } satisfies OutputSchemaMetaType)
+  mediaUrls: z.array(z.string()).meta({ title: 'Image URLs' } satisfies OutputSchemaMetaType),
+  errorCode: z.enum(['missing_image']).optional().meta({ title: 'Failure code' } satisfies OutputSchemaMetaType)
 });
 
 const generateInput = z.object({
@@ -105,6 +106,7 @@ const batchOutputSchema = z.object({
     status: z.enum(['pending', 'succeeded', 'failed']),
     success: z.boolean(),
     mediaUrls: z.array(z.string()),
+    errorCode: z.enum(['missing_image']).optional(),
   })).meta({ title: 'Tasks' } satisfies OutputSchemaMetaType)
 });
 
@@ -125,13 +127,13 @@ const batchHandler = createToolHandler({
 export default defineToolSet({
   manifest: {
     pluginId: 'acedataGptImage',
-    version: '0.2.7',
+    version: '0.2.8',
     name: { en: 'GPT Image by Ace Data Cloud', 'zh-CN': 'GPT Image 图像 · Ace Data Cloud' },
     description: {
       en: 'Generate and edit images using the published Ace Data Cloud image API models; retrieve a single task or existing task batch.',
       'zh-CN': '使用 Ace Data Cloud 图像 API 已公布的模型生成和编辑图像，支持单项或批量查询已有任务。'
     },
-    versionDescription: { en: 'Honor image defaults in the FastGPT host', 'zh-CN': '兼容 FastGPT 宿主的图像默认值' },
+    versionDescription: { en: 'Verify task identity and final images', 'zh-CN': '核验任务身份与图片终态' },
     author: 'Ace Data Cloud',
     repoUrl: 'https://github.com/AceDataCloud/GPTImageFastGPT',
     tutorialUrl: 'https://github.com/AceDataCloud/GPTImageFastGPT#quick-start',
