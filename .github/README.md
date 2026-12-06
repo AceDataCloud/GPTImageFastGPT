@@ -54,9 +54,7 @@ Copy only the token string. Do not add Bearer, quotes, or the redacted character
 
 To create an optional dedicated token, choose **Manage Keys → Create**, give it a name such as `FastGPT GPT Image`, set only the expiration and API restrictions you need, then create and copy it. Use the service and task paths listed above.
 
-![Real Ace Console Create New Credential dialog](../assets/create-api-key-en.png)
-
-This is a real Ace Console screenshot reused from the [Suno Dify source guide](https://github.com/AceDataCloud/SunoDify/blob/8d3d03570e73324220f111f7fe343da0792a8071/README.md), 2026-10-08/09. The image uses the example name `Dify tutorial`; use your own FastGPT token name. No live credential is shown.
+This is a real Ace Console screenshot reused from the [Suno Dify source guide](https://github.com/AceDataCloud/SunoDify/blob/8d3d03570e73324220f111f7fe343da0792a8071/README.md), 2026-10-08/09. Use your own FastGPT token name. No live credential is shown.
 
 ### 3. Authorize and build the first workflow
 

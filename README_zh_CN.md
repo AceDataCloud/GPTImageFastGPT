@@ -41,9 +41,7 @@ node scripts/sync-model-catalog.mjs --check
 
 创建专用 Token 时点 **Manage Keys → Create**，名称可填 `FastGPT GPT Image`，按需设置有效期与 Allowed APIs，再创建并复制。允许上文的创建和任务查询接口。
 
-![Ace Console 创建专用凭据真实界面](assets/create-api-key-en.png)
-
-此图复用 [Suno Dify 源教程](https://github.com/AceDataCloud/SunoDify/blob/8d3d03570e73324220f111f7fe343da0792a8071/README.md) 的真实 Ace Console 截图（2026-10-08/09）。图中 `Dify tutorial` 是示例名称；请改用自己的 FastGPT 名称，图中没有真实密钥。
+此图复用 [Suno Dify 源教程](https://github.com/AceDataCloud/SunoDify/blob/8d3d03570e73324220f111f7fe343da0792a8071/README.md) 的真实 Ace Console 截图（2026-10-08/09）。请改用自己的 FastGPT 名称，图中没有真实密钥。
 
 3. 在 FastGPT 的插件配置中，将密钥填入 **Ace Data Cloud API key**。只填令牌本身，不加 Bearer、引号或空格。不要放进提示词或工作流导出。
 4. 在 **Studio → Create Agent → Workflow** 新建工作流。从 **System Tools** 添加 **GPT Image by Ace Data Cloud / Generate GPT Image** 和 **Retrieve GPT Image task**，激活两个工具并选择已配置的 **System secret**。连接 **Process starts → Generate GPT Image → Retrieve GPT Image task → Basic / Assigned Reply**。生成工具填写 examples/generate.json 中的五项（Image count 保持 1）。查询工具的 **Task ID** 选择 **Variable Reference → Generate GPT Image → Task ID**，不要手动输入节点名称。
